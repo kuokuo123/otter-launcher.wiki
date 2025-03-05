@@ -51,7 +51,7 @@ with_argument = true
 url_encode = true
 ```
 
-## Find notes with telescope.nvim, and grepping
+## Find with telescope.nvim, and grepping
 
 Change '~/path/to/your/notes/ to the directory of your liking.
 
@@ -69,7 +69,7 @@ cmd = "setsid -f $TERMINAL -e nvim -c \":lua require'telescope.builtin'.live_gre
 with_argument = true
 ```
 
-## Launch cli program in a new terminal
+## Launch program in a new terminal
 
 "sh htop" instead of "sh kitty -e htop" to open the program in a new window.
 
@@ -103,7 +103,7 @@ prefix = "resc"
 cmd = "nmcli device wifi rescan"
 ```
 
-## Open files and folders with fzf and fd
+## Search for files and folders
 
 ```
 [[modules]]
@@ -137,7 +137,7 @@ with_argument = true
 url_encode = true
 ```
 
-## Set battery charge limit for framework laptops
+## Battery charge limit for framework laptops
 
 Require fw-ectool-git in the aur to be installed.
 
@@ -154,7 +154,7 @@ cmd = """
 with_argument = true
 ```
 
-## Eject usb drives with fzf
+## Eject usb drives
 
 Require udiskie to be installed.
 
@@ -171,7 +171,7 @@ udiskie-umount --detach "/run/media/$USER/$USB_NAME"
 """
 ```
 
-## Power menu using fzf
+## Power menu
 
 ```
 [[modules]]
@@ -230,7 +230,7 @@ esac
 """
 ```
 
-## Vpn connection using fzf and nmcli
+## Vpn connection
 
 ```
 [[modules]]
@@ -248,7 +248,7 @@ fi
 """
 ```
 
-## Switch wifi with fzf
+## Switch wifi connection
 
 ```
 [[modules]]
