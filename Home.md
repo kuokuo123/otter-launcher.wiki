@@ -251,6 +251,7 @@ fi
 ## Switch wifi with fzf
 
 ```
+[[modules]]
 description = "switch wifi connection"
 prefix = "wifi"
 cmd = """
