@@ -144,17 +144,12 @@ Require fw-ectool-git in the aur to be installed.
 ```
 [[modules]]
 description = "set charge limit for framework laptop"
-prefix = "\u001B[33mchg\u001B[0m"
+prefix = "chg"
 cmd = """
-if [[ -n "$1" ]] && [[ "$1" =~ ^-?[0-9]+$ ]]
-then
-  /usr/bin/pkexec sh -c "ectool fwchargelimit $1";
-else
   read -p 'Set charging limit: ' CHG
   if [ -n "$CHG" ]; then
   /usr/bin/pkexec sh -c "ectool fwchargelimit $CHG";
   fi
-fi
 """
 with_argument = true
 ```
@@ -166,7 +161,7 @@ Require udiskie to be installed.
 ```
 [[modules]]
 description = "eject devices"
-prefix = "\u001B[33mej\u001B[0m"
+prefix = "ej"
 cmd = """
 USB_NAME="$(ls /run/media/$USER | fzf --reverse --no-extended --color=gutter:-1 --no-scrollbar --padding 1,3 --prompt 'Eject Device: ')"
 
@@ -174,4 +169,89 @@ USB_NAME="$(ls /run/media/$USER | fzf --reverse --no-extended --color=gutter:-1 
 
 udiskie-umount --detach "/run/media/$USER/$USB_NAME"
 """
+```
+
+## Power menu using fzf
+
+```
+[[modules]]
+description = "power menu"
+prefix = "po"
+cmd = """
+function launch_prog {
+    if [[ -n $1 ]]; then
+        case $1 in
+            "logout")
+	      session=`loginctl session-status | head -n 1 | awk '{print $1}'`
+	      loginctl terminate-session $(loginctl session-status | head -n 1 | awk '{print $1}')
+              ;;
+            "suspend")
+              systemctl suspend
+              ;;
+            "hibernate")
+              systemctl hibernate
+              ;;
+            "reboot")
+	      systemctl reboot
+              ;;
+            "shutdown")
+              systemctl poweroff
+              ;;
+        esac
+    else echo 'exit without input...'
+    fi
+}
+
+launch_prog $(echo -e 'reboot\nshutdown\nlogout\nsuspend\nhibernate' | fzf --reverse --print-query --no-scrollbar --padding 1,3 --color=gutter:-1 --bind 'ctrl-t:execute-silent( setsid st -z 14 -e {q} & exit & )+abort' --prompt 'Power Menu: ' | tail -1)
+"""
+```
+
+## Tailscaled
+
+```
+
+[[modules]]
+description = "connect to tailscale"
+prefix = "\u001B[33mtsc\u001B[0m"
+#cmd = "$HOME/.config/otter-launcher/scripts/tsc"
+cmd = """
+entries="start stop" 
+selected=$(printf '%s\n' $entries | fzf --reverse --padding 1,3 --prompt 'Tailscale: ' | awk '{print tolower($1)}')
+
+case $selected in
+  start)
+    /usr/bin/pkexec sh -c "systemctl start tailscaled && tailscale up"
+    ;;
+  stop)
+    /usr/bin/pkexec sh -c "tailscale down && systemctl stop tailscaled"
+    ;;
+esac
+
+"""
+```
+
+## Vpn connection using fzf and nmcli
+
+```
+selected=$(echo -e "$(nmcli connection show | rg ' vpn | wireguard ' | cut -d ' ' -f 1)" | fzf --reverse --padding 1,3 --prompt 'VPNs: ')
+ 
+if [ "$(nmcli connection show --active | rg "$selected")" ]
+  then
+    nmcli connection down "$selected"
+  else
+    nmcli connection up "$selected" --ask
+fi
+```
+
+## Switch wifi with fzf
+
+```
+selected=$(echo -e "$(nmcli -f ssid device wifi list | awk '{print $1}' | grep -v SSID)" | fzf --reverse --padding 1,3 --prompt 'Available Networks: ')
+ 
+if [ "$(nmcli connection show --active | rg "$selected")" ]
+  then
+    nmcli connection down "$selected"
+  else
+    nmcli connection up "$selected"
+fi
 ```
