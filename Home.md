@@ -270,7 +270,7 @@ fi
 
 ## Default Config File
 
-![Default Config](./assets/default.png)
+![Default Config](https://github.com/kuokuo123/otter-launcher/assets/default.png)
 
 ```
 [interface]
@@ -293,7 +293,7 @@ suggestion_lines = 3
 
 ## Two-liner
 
-![One-liner Config](./assets/one-liner.png)
+![One-liner Config](https://github.com/kuokuo123/otter-launcher/assets/one-liner.png)
 
 ```
 [interface]
@@ -309,7 +309,7 @@ suggestion_lines = 1
 
 ## Pfetch Integration
 
-![Pfetch Config](./assets/pfetch.png)
+![Pfetch Config](https://github.com/kuokuo123/otter-launcher/assets/pfetch.png)
 
 ```
 [interface]
@@ -330,7 +330,7 @@ suggestion_lines = 1
 
 ## Fastfetch & Krabby Integration
 
-![Quilava Config](./assets/quilava.png)
+![Quilava Config](https://github.com/kuokuo123/otter-launcher/assets/quilava.png)
 
 ```
 [interface]
@@ -349,7 +349,7 @@ suggestion_lines = 1
 
 ## Chafa & Kitty Integration
 
-![Kitty Config](./assets/kitty.png)
+![Kitty Config](https://github.com/kuokuo123/otter-launcher/assets/kitty.png)
 
 [Image Source: Artist Kat Corrigan & MWMO Stormwater Park](https://www.mwmo.org/learn/visit-us/exhibits/waterways-and-otterways/)
 
