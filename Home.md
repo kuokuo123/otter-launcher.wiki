@@ -233,6 +233,10 @@ esac
 ## Vpn connection using fzf and nmcli
 
 ```
+[[modules]]
+description = "connect to a vpn"
+prefix = "vpn"
+cmd = """
 selected=$(echo -e "$(nmcli connection show | rg ' vpn | wireguard ' | cut -d ' ' -f 1)" | fzf --reverse --padding 1,3 --prompt 'VPNs: ')
  
 if [ "$(nmcli connection show --active | rg "$selected")" ]
@@ -241,11 +245,15 @@ if [ "$(nmcli connection show --active | rg "$selected")" ]
   else
     nmcli connection up "$selected" --ask
 fi
+"""
 ```
 
 ## Switch wifi with fzf
 
 ```
+description = "switch wifi connection"
+prefix = "wifi"
+cmd = """
 selected=$(echo -e "$(nmcli -f ssid device wifi list | awk '{print $1}' | grep -v SSID)" | fzf --reverse --padding 1,3 --prompt 'Available Networks: ')
  
 if [ "$(nmcli connection show --active | rg "$selected")" ]
@@ -254,4 +262,5 @@ if [ "$(nmcli connection show --active | rg "$selected")" ]
   else
     nmcli connection up "$selected"
 fi
+"""
 ```
