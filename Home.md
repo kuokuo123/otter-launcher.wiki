@@ -132,7 +132,46 @@ url_encode = true
 [[modules]]
 description = "search google map"
 prefix = "gm"
-cmd = "setsid xdg-open 'https://www.google.com/maps/search/{}'"
+cmd = "setsid -f xdg-open 'https://www.google.com/maps/search/{}'"
 with_argument = true
 url_encode = true
+```
+
+## Set battery charge limit for framework laptops
+
+Require fw-ectool-git in the aur to be installed.
+
+```
+[[modules]]
+description = "set charge limit for framework laptop"
+prefix = "\u001B[33mchg\u001B[0m"
+cmd = """
+if [[ -n "$1" ]] && [[ "$1" =~ ^-?[0-9]+$ ]]
+then
+  /usr/bin/pkexec sh -c "ectool fwchargelimit $1";
+else
+  read -p 'Set charging limit: ' CHG
+  if [ -n "$CHG" ]; then
+  /usr/bin/pkexec sh -c "ectool fwchargelimit $CHG";
+  fi
+fi
+"""
+with_argument = true
+```
+
+## Eject usb drives with fzf
+
+Require udiskie to be installed.
+
+```
+[[modules]]
+description = "eject devices"
+prefix = "\u001B[33mej\u001B[0m"
+cmd = """
+USB_NAME="$(ls /run/media/$USER | fzf --reverse --no-extended --color=gutter:-1 --no-scrollbar --padding 1,3 --prompt 'Eject Device: ')"
+
+[ -z $USB_NAME ] && exit
+
+udiskie-umount --detach "/run/media/$USER/$USB_NAME"
+"""
 ```
