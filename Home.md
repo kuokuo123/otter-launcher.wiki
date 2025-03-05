@@ -265,3 +265,103 @@ if [ "$(nmcli connection show --active | rg "$selected")" ]
 fi
 """
 ```
+
+# Styling Examples
+
+## Default Config File
+
+![Default Config](./assets/default.png)
+
+```
+[interface]
+header = """
+\u001B[32m
+░█▀█░▀█▀░▀█▀░█▀▀░█▀█░░░░░█░░░█▀█░█░█░█▀█░█▀▀░█░█
+░█░█░░█░░░█░░█▀▀░█▀▄░▀▀▀░█░░░█▀█░█░█░█░█░█░░░█▀█
+░▀▀▀░░▀░░░▀░░▀▀▀░▀░▀░░░░░▀▀▀░▀░▀░▀▀▀░▀░▀░▀▀▀░▀░▀
+            ————————————————————————\u001B[0m
+"""
+prompt_prefix = "\u001B[34m \u001B[0m otter-launcher \u001B[34m>\u001B[0m"
+list_prefix = "    "
+highlighted_prefix = " \u001B[31m > \u001B[0m"
+scroll_up_prefix = " \u001B[31m ^ \u001B[0m"
+scroll_down_prefix = " \u001B[31m v \u001B[0m"
+help_message = ""
+place_holder = "type and search..."
+suggestion_lines = 3
+```
+
+## Two-liner
+
+![One-liner Config](./assets/one-liner.png)
+
+```
+[interface]
+prompt_prefix = "  \u001B[34m \u001B[0m otter-launcher \u001B[34m> \u001B[0m"
+list_prefix = "     "
+highlighted_prefix = "  \u001B[31m > \u001B[0m"
+scroll_up_prefix = "  \u001B[31m # \u001B[0m"
+scroll_down_prefix = "  \u001B[31m # \u001B[0m"
+help_message = ""
+place_holder = "type and search"
+suggestion_lines = 1
+```
+
+## Pfetch Integration
+
+![Pfetch Config](./assets/pfetch.png)
+
+```
+[interface]
+header_cmd = "echo ' '; pfetch"
+header_cmd_trimmed_lines = 2
+header = """
+               \u001B[30m———\u001B[0m\u001B[31m———\u001B[0m\u001B[32m———\u001B[0m\u001B[33m———\u001B[0m\u001B[34m———\u001B[0m\u001B[35m———\u001B[0m\u001B[36m———\u001B[0m\u001B[37m———\u001B[0m
+"""
+prompt_prefix = " \u001B[34m \u001B[0m otter-launcher \u001B[34m>\u001B[0m"
+list_prefix = "    "
+highlighted_prefix = "    "
+scroll_up_prefix = "    "
+scroll_down_prefix = "    "
+help_message = ""
+place_holder = "type and search..."
+suggestion_lines = 1
+```
+
+## Fastfetch & Krabby Integration
+
+![Quilava Config](./assets/quilava.png)
+
+```
+[interface]
+header_cmd = "fastfetch --structure break:colors:break:os:wm:kernel:uptime:packages:memory:datetime:break --key-type icon --logo-type data --logo \"$(krabby name quilava --no-title)\""
+header_cmd_trimmed_lines = 1
+header = ""
+prompt_prefix = " \u001B[34m \u001B[0m otter-launcher \u001B[34m>\u001B[0m"
+list_prefix = "    "
+highlighted_prefix = "    "
+scroll_up_prefix = "    "
+scroll_down_prefix = "    "
+help_message = ""
+place_holder = "type and search..."
+suggestion_lines = 1
+```
+
+## Chafa & Kitty Integration
+
+![Kitty Config](./assets/kitty.png)
+
+[Image Source: Artist Kat Corrigan & MWMO Stormwater Park](https://www.mwmo.org/learn/visit-us/exhibits/waterways-and-otterways/)
+
+```
+[interface]
+header_cmd = "chafa --fit-width $HOME/.config/otter-launcher/ascii/waterways_and_otterways.jpg"
+prompt_prefix = "  \u001B[34m \u001B[0m otter-launcher \u001B[34m> \u001B[0m"
+list_prefix = "     "
+highlighted_prefix = "  \u001B[31m > \u001B[0m"
+scroll_up_prefix = "  \u001B[31m ^ \u001B[0m"
+scroll_down_prefix = "  \u001B[31m v \u001B[0m"
+help_message = ""
+place_holder = "type and search"
+suggestion_lines = 5
+```
