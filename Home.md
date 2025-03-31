@@ -77,7 +77,7 @@ with_argument = true
 [[modules]]
 description = "launch program in a new terminal"
 prefix = "sh"
-cmd = "$TERM -e {}"
+cmd = "setsid -f $TERM -e {}"
 with_argument = true
 ```
 
