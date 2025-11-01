@@ -323,7 +323,7 @@ chat "{}"
 
 ## KeepassXC & GPG Integration
 
-You must have known how to modify this script if you're considering keepassxc-cli... so explination saved.
+You must already know how to modify this script if you're considering keepassxc-cli and gpg... so explination saved.
 
 ```
 [[modules]]
