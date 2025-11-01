@@ -264,3 +264,39 @@ fi
 
 """
 ```
+
+## Color Picker
+
+Show the hex or srgb code of a clicked point on the screen, using slurp, grim, magick, rg, and fzf.
+
+```
+[[modules]]
+description = "color picker"
+prefix = "cp"
+cmd = """
+selected=$(echo -e 'hex\nrgb' | fzf --padding 1,2 --info-command 'echo -e " color picker"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ')
+
+swaymsg [app_id="otter-launcher"] move scratchpad
+
+case $selected in
+  hex )
+    position="$(slurp -p)"
+    color="$(grim -g "$position" -t ppm - | magick - txt:- | rg '#\w.' | cut -d ' ' -f 4 )"
+
+    [ -z $color ] && exit
+
+    notify-send "Color Picked" "$color"
+    wl-copy "$color"
+    ;;
+  rgb )
+    position="$(slurp -p)"
+    color="$(grim -g "$position" -t ppm - | magick - txt:- | rg '#\w.' | cut -d ' ' -f 6 )"
+
+    [ -z $color ] && exit
+
+    notify-send "Color Picked" "$color"
+    wl-copy "$color"
+    ;;
+esac
+"""
+```
