@@ -1,3 +1,4 @@
+
 Welcome to the otter-launcher wiki!
 
 This wiki provides examples of module configuration, and is publicly editable. Feel free to share your config here.
@@ -298,5 +299,129 @@ case $selected in
     wl-copy "$color"
     ;;
 esac
+"""
+```
+
+## ChatGPT Web Interface
+
+Open ChatGPT in browser and paste into the input field the texts typed in otter-launcher.
+
+```
+[[modules]]
+description = "ChatGPT"
+prefix = "gpt"
+with_argument = true
+unbind_proc = true
+cmd = """
+function chat {
+  xdg-open "https://chat.openai.com/?temporary-chat=true&prompt="$(jq -rn --arg x "$*" '$x|@uri')""
+}
+
+chat "{}"
+"""
+```
+
+## KeepassXC & GPG Integration
+
+You must have known how to modify this script if you're considering keepassxc-cli... so explination saved.
+
+```
+[[modules]]
+description = "keepassxc"
+prefix = "kee"
+cmd = """
+
+KPDB="$HOME/your/path/to/keepassxc/database"
+KPPW="$(gpg -dq $HOME/your/gpg/decryption)"
+
+export KPPW=${KPPW}
+export KPDB=${KPDB}
+
+KPVALUE=$(echo "${KPPW}" | keepassxc-cli ls --recursive --flatten "${KPDB}" 2>/dev/null | fzf --padding 1,2 --info-command 'printf " keepassxc-cli"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' --no-extended )
+
+
+if [[ -n "$KPVALUE" ]]; then
+  case "$(echo -e "pass\npass+totp\naccount\nall-three\nnotes" | fzf --padding 1,2 --info-command 'printf " keepassxc-cli"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' --no-extended)" in
+    "pass")
+      printf "\ndecrypting...\n"
+      echo "${KPPW}" | keepassxc-cli clip "${KPDB}" "${KPVALUE}" 0 2> /dev/null
+      ;;
+    "pass+totp")
+      printf "\ndecrypting...\n"
+      echo "${KPPW}" | keepassxc-cli clip --totp "${KPDB}" "${KPVALUE}" 0 2> /dev/null
+      echo "${KPPW}" | keepassxc-cli clip "${KPDB}" "${KPVALUE}" 0 2> /dev/null
+      ;;
+    "account")
+      printf "\ndecrypting...\n"
+      echo "${KPPW}" | keepassxc-cli clip "${KPDB}" "${KPVALUE}" -a username 0 2> /dev/null
+      ;;
+    "all-three")
+      printf "\ndecrypting...\n"
+      echo "${KPPW}" | keepassxc-cli clip "${KPDB}" "${KPVALUE}" -a username 0 2> /dev/null
+      echo "${KPPW}" | keepassxc-cli clip --totp "${KPDB}" "${KPVALUE}" 0 2> /dev/null
+      echo "${KPPW}" | keepassxc-cli clip "${KPDB}" "${KPVALUE}" 0 2> /dev/null
+      ;;
+    "notes")
+      printf "\ndecrypting...\n"
+      echo "${KPPW}" | keepassxc-cli clip "${KPDB}" "${KPVALUE}" -a notes 0 2> /dev/null
+      ;;
+  esac
+fi
+"""
+```
+
+## Switch Power Profiles with Tuned-PPD
+
+```
+[[modules]]
+description = "power profile setting"
+prefix = "ppd"
+cmd = """
+profile="$( tuned-adm list | grep -v 'Current active profile:' | grep -v 'Available profiles:' | awk '{print $2}' | fzf --padding 1,2 --info-command 'echo -e " power profiles"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' -0 -1 )"
+
+if [[ -n $profile ]]; then
+  tuned-adm profile "$profile"
+  notify-send "tuned-ppd" "$profile"
+fi
+"""
+```
+
+## Start Printer/CUPS service
+
+If you have cups set up and don't want it to be always active.
+
+```
+entries="start stop" 
+selected=$(printf '%s\n' $entries | fzf --padding 1,2 --info-command 'printf " cups"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' | gawk '{print tolower($1)}')
+ 
+case $selected in
+  start)
+      /usr/bin/pkexec sh -c "systemctl start cups"
+      ;;
+  stop)
+      /usr/bin/pkexec sh -c "systemctl stop cups";
+    ;;
+esac
+```
+
+## Niri Window Switcher
+
+Working with niri wm, using jq and fzf.
+
+```
+[[modules]]
+description = "niri window switcher"
+prefix = "sw"
+cmd = """
+niri msg -j windows | 
+  jq -r '.[] | ((.id |tostring) + " [" + (.app_id)) + "] " + (.title)' | 
+	#rg [[:alpha:]] | rg -v otter-launcher |
+	rg [[:alpha:]] |
+	fzf --padding 1,2 --info-command 'printf " windows"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' | { 
+		read -r id name 
+		if [ -n "$id" ]; then
+		  niri msg action focus-window --id $id
+		fi
+	}
 """
 ```
