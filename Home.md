@@ -303,7 +303,7 @@ esac
 
 ## ChatGPT web interface
 
-Open ChatGPT in browser and paste into the input field the texts typed in otter-launcher.
+Open ChatGPT in browser and paste into the input field the texts typed in otter-launcher. Jq is required.
 
 ```
 [[modules]]
