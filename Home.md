@@ -59,7 +59,6 @@ unbind_proc = true
 
 ```
 [[modules]]
-[[modules]]
 description = "find notes with neovim"
 prefix = "n"
 cmd = "$(printf $TERM | sed 's/xterm-//g') -e nvim -c \":lua Snacks.picker.smart( { pattern = '{}' } )\""
@@ -390,6 +389,10 @@ fi
 If you have cups set up and don't want it to be always active.
 
 ```
+[[modules]]
+description = "cups printer service"
+prefix = "prt"
+cmd = """
 entries="start stop" 
 selected=$(printf '%s\n' $entries | fzf --padding 1,2 --info-command 'printf " cups"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' | gawk '{print tolower($1)}')
  
@@ -401,6 +404,7 @@ case $selected in
       /usr/bin/pkexec sh -c "systemctl stop cups";
     ;;
 esac
+"""
 ```
 
 ## Niri window switcher
