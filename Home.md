@@ -6,11 +6,11 @@ This wiki currently provides examples of module configuration, and is publicly e
 
 ## Fzf as desktop application launcher
 
-A simple script to open desktop application using fzf and gtk-launch. Not as powerful as [sway-desktop-launcher](https://github.com/Biont/sway-launcher-desktop) though.
+A simple script to open desktop application using fzf and gtk-launch. Not as powerful as [sway-desktop-launcher](https://github.com/Biont/sway-launcher-desktop) an [fsel](https://github.com/Mjoyufull/fsel) though.
 
 ```
 [[modules]]
-description = "launch desktop applications with fzf"
+description = "desktop programs"
 prefix = "app"
 cmd = """
 desktop_file() {
@@ -20,10 +20,11 @@ find "$HOME/.local/share/applications" -name "*.desktop" 2>/dev/null
 find /var/lib/flatpak/exports/share/applications -name "*.desktop" 2>/dev/null
 find "$HOME/.local/share/flatpak/exports/share/applications" -name "*.desktop" 2>/dev/null
 }
-selected="$(desktop_file | sed 's/.desktop$//g' | sort | fzf -m -d / --with-nth -1 --reverse --padding 1,3 --prompt 'Launch Apps: ')"
+selected="$(desktop_file | sed 's/.desktop$//g' | sort | fzf --padding 1,3 --info-command 'echo -e " desktop apps ($FZF_POS/$FZF_TOTAL_COUNT)"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' -m -d / --with-nth -1 )"
 [ -z "$selected" ] && exit
 echo "$selected" | while read -r line ; do setsid -f gtk-launch "$(basename $line)"; done
 """
+
 ```
 
 ## Archlinux wiki and packages search
@@ -32,41 +33,48 @@ echo "$selected" | while read -r line ; do setsid -f gtk-launch "$(basename $lin
 [[modules]]
 description = "search archwiki"
 prefix = "aw"
-cmd = "setsid -f xdg-open https://wiki.archlinux.org/index.php?search='{}'"
+cmd = "xdg-open https://wiki.archlinux.org/index.php?search='{}'"
 with_argument = true
 url_encode = true
+unbind_proc = true
 
 [[modules]]
-description = "search for arch packages"
+description = "search packages"
 prefix = "pac"
-cmd = "setsid -f xdg-open https://archlinux.org/packages/?q='{}'"
+cmd = "xdg-open https://archlinux.org/packages/?q='{}'"
 with_argument = true
 url_encode = true
+unbind_proc = true
 
 [[modules]]
-description = "search for aur packages"
+description = "search the AUR"
 prefix = "aur"
-cmd = "setsid -f xdg-open https://aur.archlinux.org/packages?K='{}'"
+cmd = "xdg-open https://aur.archlinux.org/packages?K='{}'"
 with_argument = true
 url_encode = true
+unbind_proc = true
 ```
 
-## Find with telescope.nvim, and grepping
+## Find text with snacks.nvim, and grepping
 
 Change '~/path/to/your/notes/ to the directory of your liking.
 
 ```
 [[modules]]
+[[modules]]
 description = "find notes with neovim"
 prefix = "n"
-cmd = "setsid -f $TERM -e nvim -c \":lua require'telescope.builtin'.find_files({ cwd = '~/path/to/your/notes', hidden = false, prompt_tilte = 'Find Notes', default_text = '{}' })\""
+cmd = "$(printf $TERM | sed 's/xterm-//g') -e nvim -c \":lua Snacks.picker.smart( { pattern = '{}' } )\""
 with_argument = true
+unbind_proc = true
 
 [[modules]]
 description = "grep notes with neovim"
-prefix = "n"
-cmd = "setsid -f $TERMINAL -e nvim -c \":lua require'telescope.builtin'.live_grep({ default_text = '{}' })\""
+prefix = "ng"
+cmd = "$(printf $TERM | sed 's/xterm-//g') -e nvim -c \":lua Snacks.picker.grep( { search = '{}', live = true } )\""
 with_argument = true
+unbind_proc = true
+
 ```
 
 ## Launch program in a new terminal
@@ -75,10 +83,11 @@ with_argument = true
 
 ```
 [[modules]]
-description = "launch program in a new terminal"
+description = "shell commands"
 prefix = "sh"
-cmd = "setsid -f $TERM -e {}"
+cmd = "$(printf $TERM | sed 's/xterm-//g') -e sh -c \"{}\""
 with_argument = true
+unbind_proc = true
 ```
 
 ## Network manager tui
@@ -89,7 +98,8 @@ Open nmtui for a keyboard centric way to configure network.
 [[modules]]
 description = "network manager TUI"
 prefix = "nm"
-cmd = "setsid -f $TERM -e sh -c 'sleep 0.1 && nmtui'"
+cmd = "$(printf $TERM | sed 's/xterm-//g') --class nmtui -e nmtui"
+unbind_proc = true
 ```
 
 ## Rescan wifi
@@ -107,16 +117,19 @@ cmd = "nmcli device wifi rescan"
 
 ```
 [[modules]]
-description = "open files with fzf"
+description = "open files (fzf)"
 prefix = "fo"
-cmd = "fd --type f | fzf -0 -1 --padding 1,3 | xargs -r setsid -f xdg-open"
-
+cmd = """
+find $HOME -type f -not -path '*/.cache/*' 2>/dev/null | fzf --padding 1,3 --info-command 'printf " files ($FZF_POS/$FZF_TOTAL_COUNT)"' --cycle --gutter ' ' --pointer ' ▌' --color 'bg+:-1,pointer:1,info:8,separator:8,scrollbar:0' --prompt '  ' | setsid -f xargs -r -I [] xdg-open '[]'
+"""
 
 [[modules]]
-description = "search for directories with yazi"
+description = "open dirs (yazi)"
 prefix = "yz"
-cmd = "fd --type d | fzf -0 -1 --padding 1,3 -q '{}' | xargs -r setsid -f $TERM -e yazi"
-with_argument = true
+cmd = """
+find $HOME -type d -not -path '*/.cache/*' 2>/dev/null | fzf --padding 1,3 --info-command 'printf " directories ($FZF_POS/$FZF_TOTAL_COUNT)"' --cycle --gutter ' ' --pointer ' ▌' --color 'bg+:-1,pointer:1,info:8,separator:8,scrollbar:0' --prompt '  ' | xargs -r -I [] setsid -f "$(echo $TERM | sed 's/xterm-//g')" -e yazi '[]'
+"""
+
 ```
 
 ## Youtube and google map
@@ -125,16 +138,18 @@ with_argument = true
 [[modules]]
 description = "search youtube"
 prefix = "yt"
-cmd = "setsid -f xdg-open 'https://www.youtube.com/results?search_query={}'"
+cmd = "xdg-open 'https://www.youtube.com/results?search_query={}'"
 with_argument = true
 url_encode = true
+unbind_proc = true
 
 [[modules]]
 description = "search google map"
 prefix = "gm"
-cmd = "setsid -f xdg-open 'https://www.google.com/maps/search/{}'"
+cmd = "xdg-open 'https://www.google.com/maps/search/{}'"
 with_argument = true
 url_encode = true
+unbind_proc = true
 ```
 
 ## Battery charge limit for framework laptops
@@ -163,7 +178,7 @@ Require udiskie to be installed.
 description = "eject devices"
 prefix = "ej"
 cmd = """
-USB_NAME="$(ls /run/media/$USER | fzf --reverse --no-extended --color=gutter:-1 --no-scrollbar --padding 1,3 --prompt 'Eject Device: ')"
+USB_NAME="$(ls /run/media/$USER | fzf --no-extended --color=gutter:-1 --no-scrollbar --padding 1,3 --prompt 'Eject Device: ')"
 
 [ -z $USB_NAME ] && exit
 
@@ -175,34 +190,19 @@ udiskie-umount --detach "/run/media/$USER/$USB_NAME"
 
 ```
 [[modules]]
-description = "power menu"
+description = "power menu (fzf)"
 prefix = "po"
 cmd = """
-function launch_prog {
-    if [[ -n $1 ]]; then
-        case $1 in
-            "logout")
-	      session=`loginctl session-status | head -n 1 | awk '{print $1}'`
-	      loginctl terminate-session $(loginctl session-status | head -n 1 | awk '{print $1}')
-              ;;
-            "suspend")
-              systemctl suspend
-              ;;
-            "hibernate")
-              systemctl hibernate
-              ;;
-            "reboot")
-	      systemctl reboot
-              ;;
-            "shutdown")
-              systemctl poweroff
-              ;;
-        esac
-    else echo 'exit without input...'
-    fi
-}
-
-launch_prog $(echo -e 'reboot\nshutdown\nlogout\nsuspend\nhibernate' | fzf --reverse --print-query --no-scrollbar --padding 1,3 --color=gutter:-1 --bind 'ctrl-t:execute-silent( setsid st -z 14 -e {q} & exit & )+abort' --prompt 'Power Menu: ' | tail -1)
+function power {
+if [[ -n $1 ]]; then
+case $1 in
+"logout") session=`loginctl session-status | head -n 1 | awk '{print $1}'`; loginctl terminate-session $session ;;
+"suspend") systemctl suspend ;;
+"hibernate") systemctl hibernate ;;
+"reboot") systemctl reboot ;;
+"shutdown") systemctl poweroff ;;
+esac fi }
+power $(echo -e 'reboot\nshutdown\nlogout\nsuspend\nhibernate' | fzf --padding 1,2 --info-command 'printf " power menu ($FZF_POS/$FZF_TOTAL_COUNT)"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ' | tail -1)
 """
 ```
 
@@ -213,7 +213,6 @@ launch_prog $(echo -e 'reboot\nshutdown\nlogout\nsuspend\nhibernate' | fzf --rev
 [[modules]]
 description = "connect to tailscale"
 prefix = "\u001B[33mtsc\u001B[0m"
-#cmd = "$HOME/.config/otter-launcher/scripts/tsc"
 cmd = """
 entries="start stop" 
 selected=$(printf '%s\n' $entries | fzf --reverse --padding 1,3 --prompt 'Tailscale: ' | awk '{print tolower($1)}')
@@ -237,7 +236,7 @@ esac
 description = "connect to a vpn"
 prefix = "vpn"
 cmd = """
-selected=$(echo -e "$(nmcli connection show | rg ' vpn | wireguard ' | cut -d ' ' -f 1)" | fzf --reverse --padding 1,3 --prompt 'VPNs: ')
+selected=$(echo -e "$(nmcli connection show | rg ' vpn | wireguard ' | cut -d ' ' -f 1)" | fzf --padding 1,3 --prompt 'VPNs: ')
  
 if [ "$(nmcli connection show --active | rg "$selected")" ]
   then
@@ -255,7 +254,7 @@ fi
 description = "switch wifi connection"
 prefix = "wifi"
 cmd = """
-selected=$(echo -e "$(nmcli -f ssid device wifi list | awk '{print $1}' | grep -v SSID)" | fzf --reverse --padding 1,3 --prompt 'Available Networks: ')
+selected=$(echo -e "$(nmcli -f ssid device wifi list | awk '{print $1}' | grep -v SSID)" | fzf --padding 1,3 --prompt 'Available Networks: ')
  
 if [ "$(nmcli connection show --active | rg "$selected")" ]
   then
