@@ -1,12 +1,12 @@
 Welcome to the otter-launcher wiki!
 
-This wiki currently provides examples of module configuration, and is publicly editable. Feel free to share your config here.
+This wiki provides examples of module configuration, and is publicly editable. Feel free to share your config here.
 
 # Module Examples
 
 ## Fzf as desktop application launcher
 
-A simple script to open desktop application using fzf and gtk-launch. Not as powerful as [sway-desktop-launcher](https://github.com/Biont/sway-launcher-desktop) an [fsel](https://github.com/Mjoyufull/fsel) though.
+A simple script to open desktop apps using fzf and gtk-launch. Not as powerful as [sway-desktop-launcher](https://github.com/Biont/sway-launcher-desktop) an [fsel](https://github.com/Mjoyufull/fsel) though.
 
 ```
 [[modules]]
@@ -27,7 +27,7 @@ echo "$selected" | while read -r line ; do setsid -f gtk-launch "$(basename $lin
 
 ```
 
-## Archlinux wiki and packages search
+## Arch wiki and package searching
 
 ```
 [[modules]]
@@ -56,8 +56,6 @@ unbind_proc = true
 ```
 
 ## Find text with snacks.nvim, and grepping
-
-Change '~/path/to/your/notes/ to the directory of your liking.
 
 ```
 [[modules]]
@@ -92,7 +90,7 @@ unbind_proc = true
 
 ## Network manager tui
 
-Open nmtui for a keyboard centric way to configure network.
+Open nmtui to configure networking.
 
 ```
 [[modules]]
@@ -209,7 +207,6 @@ power $(echo -e 'reboot\nshutdown\nlogout\nsuspend\nhibernate' | fzf --padding 1
 ## Tailscaled
 
 ```
-
 [[modules]]
 description = "connect to tailscale"
 prefix = "\u001B[33mtsc\u001B[0m"
@@ -236,13 +233,15 @@ esac
 description = "connect to a vpn"
 prefix = "vpn"
 cmd = """
-selected=$(echo -e "$(nmcli connection show | rg ' vpn | wireguard ' | cut -d ' ' -f 1)" | fzf --padding 1,3 --prompt 'VPNs: ')
+selected=$(nmcli connection show | rg ' vpn | wireguard ' | cut -d ' ' -f 1 | fzf --padding 1,2 --info-command 'printf " vpn"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ')
  
-if [ "$(nmcli connection show --active | rg "$selected")" ]
-  then
-    nmcli connection down "$selected"
-  else
-    nmcli connection up "$selected" --ask
+if [ -n "$selected" ]; then
+  if [ "$(nmcli connection show --active | rg "$selected")" ];
+    then
+      nmcli connection down "$selected" > /dev/null 2>&1
+    else
+      nmcli connection up "$selected" --ask
+  fi
 fi
 """
 ```
@@ -254,7 +253,7 @@ fi
 description = "switch wifi connection"
 prefix = "wifi"
 cmd = """
-selected=$(echo -e "$(nmcli -f ssid device wifi list | awk '{print $1}' | grep -v SSID)" | fzf --padding 1,3 --prompt 'Available Networks: ')
+selected=$(echo -e "$(nmcli -f ssid device wifi list | gawk '{print $1}' | grep -v SSID | sort | uniq)" | fzf --padding 1,2 --info-command 'printf " wifi"' --cycle --gutter " " --pointer " ▌" --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" --prompt '  ')
  
 if [ "$(nmcli connection show --active | rg "$selected")" ]
   then
@@ -262,5 +261,6 @@ if [ "$(nmcli connection show --active | rg "$selected")" ]
   else
     nmcli connection up "$selected"
 fi
+
 """
 ```
