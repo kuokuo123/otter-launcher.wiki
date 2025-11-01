@@ -1,4 +1,3 @@
-
 Welcome to the otter-launcher wiki!
 
 This wiki provides examples of module configuration, and is publicly editable. Feel free to share your config here.
@@ -266,7 +265,7 @@ fi
 """
 ```
 
-## Color Picker
+## Color picker
 
 Show the hex or srgb code of a clicked point on the screen, using slurp, grim, magick, rg, and fzf.
 
@@ -302,7 +301,7 @@ esac
 """
 ```
 
-## ChatGPT Web Interface
+## ChatGPT web interface
 
 Open ChatGPT in browser and paste into the input field the texts typed in otter-launcher.
 
@@ -321,9 +320,9 @@ chat "{}"
 """
 ```
 
-## KeepassXC & GPG Integration
+## KeepassXC & gpg integration
 
-You must already know how to modify this script if you're considering keepassxc-cli and gpg... so explination saved.
+You must have known how to modify this script if you're considering keepassxc-cli... so explination saved.
 
 ```
 [[modules]]
@@ -370,7 +369,7 @@ fi
 """
 ```
 
-## Switch Power Profiles with Tuned-PPD
+## Switch power profiles with tuned-ppd
 
 ```
 [[modules]]
@@ -386,7 +385,7 @@ fi
 """
 ```
 
-## Start Printer/CUPS service
+## Start printer/CUPS service
 
 If you have cups set up and don't want it to be always active.
 
@@ -404,7 +403,7 @@ case $selected in
 esac
 ```
 
-## Niri Window Switcher
+## Niri window switcher
 
 Working with niri wm, using jq and fzf.
 
