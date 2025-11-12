@@ -312,10 +312,13 @@ with_argument = true
 unbind_proc = true
 cmd = """
 function chat {
-  xdg-open "https://chat.openai.com/?temporary-chat=true&prompt="$(jq -rn --arg x "$*" '$x|@uri')""
+  encoded="$(jq -sRr @uri)"
+  exec xdg-open "https://chat.openai.com/?prompt=$encoded"
 }
+chat <<'EOF'
+{}
+EOF
 
-chat "{}"
 """
 ```
 
