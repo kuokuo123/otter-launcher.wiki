@@ -477,26 +477,34 @@ menu_cmd() {
     rm -rf "$tmp_dir"
 }
 
-# In case automatic profile detection does not work properly,
-# replace <PROFILE> with your profile ID and uncomment:
-# history_folder=~/.mozilla/firefox/<PROFILE>
+# Set this explicitly if automatic profile detection is unsuitable:
+# history_folder=$HOME/.mozilla/firefox/<PROFILE>
 
 # Search for profile folder if not specified.
-if [ -z "$history_folder" ]; then
+if [ -z "${history_folder:-}" ]; then
     history_folder=$(
-        find ~/.config/mozilla/firefox ~/.mozilla/firefox \
+        find \
+            "$HOME/.config/mozilla/firefox" \
+            "$HOME/.mozilla/firefox" \
+            "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox" \
+            "$HOME/snap/firefox/common/.mozilla/firefox" \
             -maxdepth 2 \
             -type f \
             -name places.sqlite \
             2>/dev/null |
-        grep -v -E 'nightly' |
-        awk 'NR==1 { sub("/places.sqlite$", ""); print }'
+        grep -vi nightly |
+        awk 'NR == 1 {
+            sub("/places.sqlite$", "")
+            print
+            exit
+        }'
     )
+fi
 
-    if [ -z "$history_folder" ]; then
-        echo "unable to detect firefox profile. please specify manually in source."
-        exit 1
-    fi
+if [ -z "${history_folder:-}" ]; then
+    printf '%s\n' \
+        'Unable to detect a Firefox profile. Set history_folder in the script.' >&2
+    exit 1
 fi
 
 # The database is usually locked while Firefox is running,
@@ -511,6 +519,7 @@ if [ "$csum_orig" != "$csum_copy" ]; then
 fi
 
 tab=$(printf '\t')
+esc=$(printf '\033')
 
 places_query="
 WITH bookmark_data AS (
@@ -520,67 +529,96 @@ WITH bookmark_data AS (
     FROM moz_bookmarks
     WHERE type = 1
     GROUP BY fk
+),
+entries AS (
+    SELECT
+        CASE
+            WHEN bookmark_data.fk IS NOT NULL THEN
+                char(27) || '[33mbm ' ||
+                char(27) || '[31m>' ||
+                char(27) || '[0m ' ||
+                COALESCE(
+                    (
+                        SELECT NULLIF(bookmark.title, '')
+                        FROM moz_bookmarks AS bookmark
+                        WHERE bookmark.fk = places.id
+                          AND bookmark.type = 1
+                        ORDER BY bookmark.dateAdded DESC
+                        LIMIT 1
+                    ),
+                    NULLIF(places.title, ''),
+                    places.url
+                )
+            ELSE
+                COALESCE(NULLIF(places.title, ''), places.url)
+        END AS display_title,
+        places.url,
+        MAX(
+            COALESCE(places.last_visit_date, 0),
+            COALESCE(bookmark_data.bookmark_date, 0)
+        ) AS activity_date
+    FROM moz_places AS places
+    LEFT JOIN bookmark_data
+        ON bookmark_data.fk = places.id
+    WHERE places.url LIKE 'http%'
+      AND (
+          places.last_visit_date IS NOT NULL
+          OR bookmark_data.fk IS NOT NULL
+      )
 )
 SELECT
-    CASE
-        WHEN bookmark_data.fk IS NOT NULL THEN
-        char(27) || '[33mbm ' || char(27) || '[31m>' || char(27) || '[0m ' || COALESCE(
-                (
-                    SELECT NULLIF(bookmark.title, '')
-                    FROM moz_bookmarks AS bookmark
-                    WHERE bookmark.fk = places.id
-                      AND bookmark.type = 1
-                    ORDER BY bookmark.dateAdded DESC
-                    LIMIT 1
-                ),
-                NULLIF(places.title, ''),
-                places.url
-            )
-        ELSE
-            COALESCE(NULLIF(places.title, ''), places.url)
-    END AS display_title,
-    places.url
-FROM moz_places AS places
-LEFT JOIN bookmark_data
-    ON bookmark_data.fk = places.id
-WHERE places.url LIKE 'http%'
-  AND (
-      places.last_visit_date IS NOT NULL
-      OR bookmark_data.fk IS NOT NULL
-  )
-ORDER BY MAX(
-    COALESCE(places.last_visit_date, 0),
-    COALESCE(bookmark_data.bookmark_date, 0)
-) DESC;
+    replace(
+        replace(
+            replace(display_title, char(9), ' '),
+            char(10), ' '
+        ),
+        char(13), ' '
+    ),
+    replace(
+        replace(
+            replace(url, char(9), ''),
+            char(10), ''
+        ),
+        char(13), ''
+    )
+FROM entries
+ORDER BY activity_date DESC;
 "
 
 # Fetch history and bookmarks, show the menu, and open the selected URL.
 result=$(
     sqlite3 \
+        -readonly \
         --escape off \
         -separator "$tab" \
         "${history_folder}"/places_copy.sqlite \
         "$places_query" |
-    awk -F '\t' '
-        BEGIN { OFS = "\t" }
-        {
-            $2 = "\x1b[90m" $2 "\x1b[0m"
-            print
-        }
-    ' |
+    awk -F "$tab" \
+        -v OFS="$tab" \
+        -v esc="$esc" '
+            {
+                # Keep an uncolored URL in the hidden third field.
+                print $1, esc "[90m" $2 esc "[0m", $2
+            }
+        ' |
     menu_cmd |
     awk -F '\t' '{ print $NF }'
 )
 
-case "$result" in
+case $result in
     '')
-        echo 'exiting...'
+        exit 0
         ;;
-    http://*|https://*)
+    http://* | https://*)
         setsid -f firefox "$result"
         ;;
     *)
-        xdg-open "https://www.google.com/search?q=$(printf '%s' "$result" | jq -sRr @uri)"
+        encoded_query=$(
+            printf '%s' "$result" |
+                jq -sRr @uri
+        ) || exit 1
+
+        xdg-open "https://www.google.com/search?q=$encoded_query"
         ;;
 esac
 ```
