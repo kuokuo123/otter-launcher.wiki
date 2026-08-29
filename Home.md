@@ -4,7 +4,7 @@ This wiki provides examples of module configuration, and is publicly editable. F
 
 # Module Examples
 
-## Fzf as desktop application launcher
+## desktop application launcher
 
 A simple script to open desktop apps using fzf and gtk-launch. Not as powerful as [sway-desktop-launcher](https://github.com/Biont/sway-launcher-desktop) an [fsel](https://github.com/Mjoyufull/fsel) though.
 
@@ -430,4 +430,168 @@ niri msg -j windows |
 		fi
 	}
 """
+```
+
+## Firefox history + bookmark + google websearch (fzf)
+
+This script looks into firefox's history and bookmark. Press enter to google with the queried phrase regardless of the selected entry, ctrl+space to open the selected bookmark or history entry. Type 'bm' to list bookmarks before history.
+
+```
+#!/bin/sh
+
+# menu (dmenu, rofi, fzf, etc.)
+query_text="$*"
+
+menu_cmd() {
+    tmp_dir=${TMPDIR:-/tmp}/otter-helper.$$
+    in_fifo=$tmp_dir/in
+    out_fifo=$tmp_dir/out
+
+    mkdir -p "$tmp_dir" || exit 1
+    mkfifo "$in_fifo" "$out_fifo" || {
+        rm -rf "$tmp_dir"
+        exit 1
+    }
+
+    kitty -1 --app-id otter-helper-l --wait sh -c '
+        fzf \
+            --query="$1" \
+            --ansi \
+            --delimiter "	" \
+            --prompt "  " \
+            --info-command "printf \" firefox\"" \
+            --cycle \
+            --gutter " " \
+            --pointer " ▌" \
+            --color "bg+:-1,pointer:1,info:8,separator:8,scrollbar:0" \
+            --bind "enter:become(printf {q})" \
+            --bind "ctrl-space:accept" \
+            --bind "alt-enter:accept" \
+            < "$2" > "$3"
+    ' sh "$query_text" "$in_fifo" "$out_fifo" &
+
+    cat > "$in_fifo" &
+    cat "$out_fifo"
+
+    wait
+    rm -rf "$tmp_dir"
+}
+
+# In case automatic profile detection does not work properly,
+# replace <PROFILE> with your profile ID and uncomment:
+# history_folder=~/.mozilla/firefox/<PROFILE>
+
+# Search for profile folder if not specified.
+if [ -z "$history_folder" ]; then
+    history_folder=$(
+        find ~/.config/mozilla/firefox ~/.mozilla/firefox \
+            -maxdepth 2 \
+            -type f \
+            -name places.sqlite \
+            2>/dev/null |
+        grep -v -E 'nightly' |
+        awk 'NR==1 { sub("/places.sqlite$", ""); print }'
+    )
+
+    if [ -z "$history_folder" ]; then
+        echo "unable to detect firefox profile. please specify manually in source."
+        exit 1
+    fi
+fi
+
+# The database is usually locked while Firefox is running,
+# so create or update a copy before reading it.
+csum_orig=$(sha1sum "${history_folder}"/places.sqlite | awk '{print $1}')
+csum_copy=$(sha1sum "${history_folder}"/places_copy.sqlite 2>/dev/null | awk '{print $1}')
+
+if [ "$csum_orig" != "$csum_copy" ]; then
+    /usr/bin/cp -f \
+        "${history_folder}"/places.sqlite \
+        "${history_folder}"/places_copy.sqlite
+fi
+
+tab=$(printf '\t')
+
+places_query="
+WITH bookmark_data AS (
+    SELECT
+        fk,
+        MAX(dateAdded) AS bookmark_date
+    FROM moz_bookmarks
+    WHERE type = 1
+    GROUP BY fk
+)
+SELECT
+    CASE
+        WHEN bookmark_data.fk IS NOT NULL THEN
+        char(27) || '[33mbm ' || char(27) || '[31m>' || char(27) || '[0m ' || COALESCE(
+                (
+                    SELECT NULLIF(bookmark.title, '')
+                    FROM moz_bookmarks AS bookmark
+                    WHERE bookmark.fk = places.id
+                      AND bookmark.type = 1
+                    ORDER BY bookmark.dateAdded DESC
+                    LIMIT 1
+                ),
+                NULLIF(places.title, ''),
+                places.url
+            )
+        ELSE
+            COALESCE(NULLIF(places.title, ''), places.url)
+    END AS display_title,
+    places.url
+FROM moz_places AS places
+LEFT JOIN bookmark_data
+    ON bookmark_data.fk = places.id
+WHERE places.url LIKE 'http%'
+  AND (
+      places.last_visit_date IS NOT NULL
+      OR bookmark_data.fk IS NOT NULL
+  )
+ORDER BY MAX(
+    COALESCE(places.last_visit_date, 0),
+    COALESCE(bookmark_data.bookmark_date, 0)
+) DESC;
+"
+
+# Fetch history and bookmarks, show the menu, and open the selected URL.
+result=$(
+    sqlite3 \
+        --escape off \
+        -separator "$tab" \
+        "${history_folder}"/places_copy.sqlite \
+        "$places_query" |
+    awk -F '\t' '
+        BEGIN { OFS = "\t" }
+        {
+            $2 = "\x1b[90m" $2 "\x1b[0m"
+            print
+        }
+    ' |
+    menu_cmd |
+    awk -F '\t' '{ print $NF }'
+)
+
+case "$result" in
+    '')
+        echo 'exiting...'
+        ;;
+    http://*|https://*)
+        setsid -f firefox "$result"
+        ;;
+    *)
+        xdg-open "https://www.google.com/search?q=$(printf '%s' "$result" | jq -sRr @uri)"
+        ;;
+esac
+```
+
+Save the script to $HOME/.config/otter-launcher/scripts/websearch. And then you can set it in otter-launcher's config:
+
+```
+[[modules]]
+description = "firefox websearch"
+prefix = "gg"
+cmd = '$HOME/.config/otter-launcher/scripts/websearch "{}"'
+with_argument = true
+unbind_proc = true
 ```
